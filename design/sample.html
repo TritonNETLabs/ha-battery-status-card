@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery status card sample</title>
+<style>
+:root{--page:#eef1f2;--card:#fff;--text:#17211f;--muted:#5c6a67;--line:#dfe5e4;--track:#edf1f0;
+ --low:#e0454b;--mid:#e39a1c;--ok:#1fae83;--tint:36%;--focus:#0b7d5e;color-scheme:light}
+:root[data-theme=dark]{--page:#101415;--card:#1b2122;--text:#e9efed;--muted:#9aa9a5;--line:#2e3738;--track:#262e2f;
+ --low:#ff6b6b;--mid:#f2b544;--ok:#3ccb9f;--tint:42%;--focus:#3ccb9f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:400 14px/1.4 Roboto,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;padding:20px 16px 60px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:left}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.demo{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;align-items:center;margin-bottom:20px;color:var(--muted);font-size:13px}
+.demo div{display:flex;gap:2px}
+.demo button{padding:6px 10px;border-radius:6px}
+.demo button[aria-pressed=true]{color:var(--text);background:var(--line)}
+#frame{margin:auto;max-width:920px;transition:max-width .3s}
+
+.card{container-type:inline-size;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px 12px}
+.head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+h1{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.015em;margin:0 0 5px;text-wrap:balance}
+.head p{margin:0;color:var(--muted);max-width:76ch}
+.density{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--muted)}
+.density:hover{background:var(--track)}
+.density svg{width:20px;height:20px}
+.tabs{display:flex;gap:20px;margin:18px 0 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;padding:8px 0 10px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button:hover{color:var(--text)}
+.tabs button:focus-visible{outline-offset:-2px}
+.tabs button[aria-pressed=true]{color:var(--text);font-weight:600;border-color:var(--ok)}
+
+.find{display:block;width:100%;height:40px;margin-top:14px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:transparent;color:inherit;font:inherit}
+.find::placeholder{color:var(--muted);opacity:1}
+.find:focus-visible{outline:2px solid var(--focus);outline-offset:-1px}
+.none{color:var(--muted);padding:12px 0 18px;margin:0}
+.more{min-height:36px;padding-left:4px;color:var(--focus);font-weight:500}
+.more:hover{text-decoration:underline}
+.group{padding:6px 0}
+.large .group{padding:0}
+.gh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px}
+.gh b{font-size:15px;font-weight:600}
+.gh b,.gh span{white-space:nowrap}
+.gh span{color:var(--muted)}
+.gh .lowc{color:var(--text)}
+.gh .lowc::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--low);margin-right:6px}
+.gh .chev{margin-left:auto;width:18px;height:18px;color:var(--muted);transition:transform .2s}
+.gh[aria-expanded=false] .chev{transform:rotate(-90deg)}
+.mini{display:flex;flex-wrap:wrap;gap:3px;height:18px;min-width:0;flex:0 1 auto;margin-left:6px;overflow:hidden}
+.mini i{flex:none;width:7px;height:18px;border-radius:2px;background:linear-gradient(to top,var(--c) var(--l),var(--track) var(--l))}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));grid-auto-flow:dense;gap:10px 14px;padding-bottom:8px}
+/* the tile is a battery on its side: body, fill, terminal */
+.cell{--bg:var(--track);position:relative;display:flex;align-items:center;gap:12px;height:60px;padding:0 14px;border-radius:11px;background:var(--bg);width:calc(100% - 5px)}
+.cell::after{content:"";position:absolute;left:100%;top:32%;height:36%;width:5px;border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--text) 14%,var(--bg))}
+.cell.full::after{background:color-mix(in srgb,var(--c) var(--tint),var(--card))}
+.fill{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.fill::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--l);background:color-mix(in srgb,var(--c) var(--tint),var(--card));transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.cell:hover .fill::before{background:color-mix(in srgb,var(--c) calc(var(--tint) + 9%),var(--card))}
+.cell>*:not(.fill){position:relative}
+.ic{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nm{min-width:0;flex:1}
+.nm strong,.nm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm strong{font-weight:500}
+.nm small{font-size:12px;color:color-mix(in srgb,var(--text) 72%,transparent)}
+.pc{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pc sub{font-size:12px;font-weight:500;vertical-align:baseline;margin-left:1px}
+.bolt{width:14px;height:14px;fill:currentColor;margin-right:3px}
+.cell.low{--tint:80%}
+.cell.off{background:transparent;border:1.5px dashed color-mix(in srgb,var(--muted) 60%,transparent)}
+.cell.off::after{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.cell.off .fill{display:none}
+.cell.off .pc{font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.compact .grid{grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:7px 12px}
+.compact .cell{height:36px;border-radius:8px;padding:0 10px;gap:8px}
+.compact .nm small{display:none}
+.compact .nm strong{font-size:13px}
+.compact .ic{width:18px;height:18px}
+.compact .pc{font-size:14px}.compact .pc sub{font-size:11px}
+
+.detail{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:11px}
+.detail dl{display:flex;flex-wrap:wrap;gap:10px 32px;margin:0;flex:1}
+.detail dt{font-size:12px;color:var(--muted)}
+.detail dd{margin:0;font-weight:500}
+.act{border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:500}
+.act:hover{background:var(--track)}
+@container (max-width:480px){
+ h1{font-size:20px}.tabs{gap:18px}
+ .grid{grid-template-columns:1fr}
+ .compact .grid{grid-template-columns:1fr;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="door" viewBox="0 0 24 24"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14.5 12v1"/></symbol>
+<symbol id="motion" viewBox="0 0 24 24"><circle cx="8" cy="5" r="2"/><path d="M8 10v5l3 6M8 15l-3 6M8 10l4 2.5M16 6a6 6 0 0 1 0 8M19 4a10 10 0 0 1 0 12"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/></symbol>
+<symbol id="climate" viewBox="0 0 24 24"><path d="M9 14V5a3 3 0 0 1 6 0v9a4.5 4.5 0 1 1-6 0zM12 9v8"/></symbol>
+<symbol id="leak" viewBox="0 0 24 24"><path d="M12 3s6.5 7 6.5 11.500a6.500 6.500 0 0 1-13 0C5.500 10 12 3 12 3zM9 15a3 3 0 0 0 3 3"/></symbol>
+<symbol id="button" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.500"/></symbol>
+<symbol id="vacuum" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="2.500"/><path d="M4.500 16.500h15"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/></symbol>
+<symbol id="smoke" viewBox="0 0 24 24"><path d="M4 4h16v3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM8 14c0 2 2 2 2 4M14 14c0 2 2 2 2 4"/></symbol>
+<symbol id="blind" viewBox="0 0 24 24"><path d="M3 4h18M5 4v13h14V4M5 8.500h14M5 13h14M12 17v3"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6.500z"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="demo" aria-label="Sample controls, not part of the card">
+ <span>Sample controls, not part of the card</span>
+ <div id="count"><button data-v="24">24 devices</button><button data-v="120">120</button><button data-v="300">300</button></div>
+ <div id="theme"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+ <div id="width"><button data-v="390">Phone</button><button data-v="560">Column</button><button data-v="920">Wide</button></div>
+</div>
+<main id="frame"><section class="card" id="card"></section></main>
+
+<script>
+const T={door:'Doors and windows',motion:'Motion',lock:'Locks',climate:'Temperature',leak:'Water leak',button:'Buttons and remotes',vacuum:'Vacuums',phone:'Phones and tablets',smoke:'Smoke alarms',blind:'Blinds'};
+// name, area, type, level (null = not reporting), battery, quantity, connection, replaced, last report, charging
+const SMALL=[
+['Front door lock','Entry','lock',4,'AA',4,'Z-Wave','11 months ago','2 min ago'],
+['Laundry leak sensor','Laundry','leak',9,'CR2032',1,'Zigbee','2 years ago','38 min ago'],
+['Hallway motion','Hallway','motion',12,'CR2450',1,'Zigbee','14 months ago','1 min ago'],
+['Bedroom window','Bedroom','door',21,'CR2032',1,'Zigbee','18 months ago','12 min ago'],
+['Kitchen button','Kitchen','button',27,'CR2032',1,'Zigbee','16 months ago','3 h ago'],
+['Garage side door','Garage','door',34,'CR2032',1,'Zigbee','13 months ago','25 min ago'],
+['Lounge blind','Lounge','blind',41,'Built in',1,'Zigbee','','6 min ago'],
+['Office temperature','Office','climate',48,'AAA',2,'Bluetooth','9 months ago','1 min ago'],
+['Kitchen tablet','Kitchen','phone',56,'Built in',1,'Wi-Fi','','just now',1],
+['Bathroom temperature','Bathroom','climate',62,'AAA',2,'Bluetooth','7 months ago','2 min ago'],
+['Lounge motion','Lounge','motion',67,'CR2450',1,'Zigbee','6 months ago','just now'],
+['Robot vacuum','Laundry','vacuum',73,'Built in',1,'Wi-Fi','','just now',1],
+['Lounge remote','Lounge','button',76,'CR2032',1,'Zigbee','5 months ago','1 h ago'],
+['Back door lock','Kitchen','lock',79,'AA',4,'Z-Wave','4 months ago','5 min ago'],
+['Back door','Kitchen','door',83,'CR2032',1,'Zigbee','4 months ago','9 min ago'],
+['Office motion','Office','motion',86,'CR2450',1,'Zigbee','3 months ago','just now'],
+['Phone','Lounge','phone',88,'Built in',1,'Wi-Fi','','4 min ago'],
+['Bedroom temperature','Bedroom','climate',91,'AAA',2,'Bluetooth','2 months ago','1 min ago'],
+['Office blind','Office','blind',93,'Built in',1,'Zigbee','','14 min ago'],
+['Hallway smoke alarm','Hallway','smoke',96,'CR123A',1,'Z-Wave','2 months ago','40 min ago'],
+['Kitchen leak sensor','Kitchen','leak',98,'CR2032',1,'Zigbee','1 month ago','22 min ago'],
+['Bedroom smoke alarm','Bedroom','smoke',100,'CR123A',1,'Z-Wave','1 month ago','35 min ago'],
+['Garage temperature','Garage','climate',null,'AAA',2,'Bluetooth','15 months ago','6 days ago'],
+['Entry motion','Entry','motion',null,'CR2450',1,'Zigbee','20 months ago','2 days ago']
+].map((r,id)=>{const[name,area,type,level,batt,qty,conn,replaced,seen,chg]=r;return{id,name,area,type,level,batt,qty,conn,replaced,seen,chg}});
+// invented larger homes, same mix of devices: mostly healthy, a few low
+const ROOMS=['Lounge','Kitchen','Hallway','Main bedroom','Guest bedroom','Kids bedroom','Office','Bathroom','Ensuite','Laundry','Garage','Workshop','Dining room','Media room','Stairs','Attic','Deck','Garden','Pool','Driveway','Shed','Entry'];
+const KIND=[['door','window','CR2032',1,'Zigbee'],['motion','motion','CR2450',1,'Zigbee'],['climate','temperature','AAA',2,'Bluetooth'],['door','door','CR2032',1,'Zigbee'],['leak','leak sensor','CR2032',1,'Zigbee'],['button','button','CR2032',1,'Zigbee'],['smoke','smoke alarm','CR123A',1,'Z-Wave'],['blind','blind','Built in',1,'Zigbee'],['lock','lock','AA',4,'Z-Wave']];
+function home(n){
+ if(n<=SMALL.length)return SMALL.map(d=>({...d}));
+ let x=7;const rnd=()=>(x=x*16807%2147483647)/2147483647,seen={},a=[];
+ for(let id=0;id<n;id++){
+  const area=ROOMS[Math.floor(rnd()*ROOMS.length)],k=KIND[Math.floor(rnd()**1.6*KIND.length)],q=rnd();
+  const base=area+' '+k[1],c=seen[base]=(seen[base]||0)+1;
+  const level=q<.03?1+Math.floor(rnd()*15):q<.10?16+Math.floor(rnd()*25):q<.12?null:q<.4?41+Math.floor(rnd()*39):80+Math.floor(rnd()*21);
+  a.push({id,name:c>1?base+' '+c:base,area,type:k[0],level,batt:k[2],qty:k[3],conn:k[4],replaced:k[2]==='Built in'?'':(2+Math.floor(rnd()*20))+' months ago',seen:level==null?(2+Math.floor(rnd()*9))+' days ago':(1+Math.floor(rnd()*50))+' min ago'});
+ }
+ return a;
+}
+let D=home(24);
+const LOW=15,MID=40,LARGE=40,CAP=12;
+const band=d=>d.level==null?'Not reporting':d.level<=LOW?'Replace or charge':d.level<=MID?'Getting low':d.level<80?'Good':'Full';
+const ORDER=['Replace or charge','Getting low','Not reporting','Good','Full'];
+const NOTE={'Replace or charge':'15% or less','Getting low':'16 to 40%','Good':'41 to 79%','Full':'80% or more'};
+const BY={level:['Battery level',band],area:['Area',d=>d.area],type:['Device type',d=>T[d.type]],batt:['Battery size',d=>d.batt],conn:['Connection',d=>d.conn],none:['All',()=>'All devices']};
+const S={by:'level',compact:false,open:null,shown:{},more:new Set(),q:''};
+const col=d=>`var(--${d.level<=LOW?'low':d.level<=MID?'mid':'ok'})`;
+const isLow=d=>d.level!=null&&d.level<=LOW;
+const lv=d=>d.level??101;
+const $=s=>document.querySelector(s);
+const use=(i,c)=>`<svg class="${c}" aria-hidden="true"><use href="#${i}"/></svg>`;
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+
+function cell(d){
+ const sub=S.by==='area'?T[d.type]:d.area;
+ const off=d.level==null;
+ return `<button class="cell ${off?'off':isLow(d)?'low':d.level>=99?'full':''}" data-id="${d.id}" aria-expanded="${S.open===d.id}" style="--l:${d.level??0}%;--c:${col(d)}"><span class="fill"></span>${use(d.type,'ic')}<span class="nm"><strong>${d.name}</strong><small>${sub}</small></span><span class="pc">${off?(S.compact?'?':d.seen):`${d.chg?use('bolt','bolt'):''}${d.level}<sub>%</sub>`}</span></button>`
+ +(S.open===d.id?`<div class="detail"><dl><div><dt>Battery</dt><dd>${d.batt==='Built in'?'Built in, rechargeable':d.qty+' × '+d.batt}</dd></div>${d.replaced?`<div><dt>Last replaced</dt><dd>${d.replaced}</dd></div>`:''}<div><dt>Last report</dt><dd>${d.seen}</dd></div><div><dt>Connection</dt><dd>${d.conn}</dd></div></dl>${d.replaced?`<button class="act" data-rep="${d.id}">Mark as replaced</button>`:''}</div>`:'');
+}
+function render(){
+ const old={};document.querySelectorAll('.cell').forEach(e=>old[e.dataset.id]=e.getBoundingClientRect());
+ const sx=$('.tabs')?.scrollLeft||0;
+ const low=D.filter(isLow),off=D.filter(d=>d.level==null);
+ const need={};low.filter(d=>d.batt!=='Built in').forEach(d=>need[d.batt]=(need[d.batt]||0)+d.qty);
+ const swap=low.filter(d=>d.batt!=='Built in').length,chg=low.length-swap;
+ const cs=chg?`${chg} ${chg>1?'devices need':'device needs'} charging`:'';
+ const h=swap?`${swap} ${swap>1?'batteries need':'battery needs'} replacing`:cs?cs:'All batteries are fine';
+ const p=[swap&&`You need ${list(Object.entries(need).map(([k,v])=>v+' × '+k))}.`,swap&&cs&&cs+'.',off.length&&`${off.length} ${off.length>1?'devices have':'device has'} stopped reporting.`].filter(Boolean).join(' ')||`${D.length} devices, all reporting.`;
+ const large=D.length>LARGE,q=S.q.trim().toLowerCase(),hit=q?D.filter(d=>(d.name+' '+d.area+' '+T[d.type]+' '+d.batt).toLowerCase().includes(q)):D;
+ const attn=d=>d.level==null||d.level<=MID;
+ const G={};hit.forEach(d=>(G[BY[S.by][1](d)]??=[]).push(d));
+ const min=k=>Math.min(...G[k].map(lv));
+ const keys=Object.keys(G).sort((a,b)=>S.by==='level'?ORDER.indexOf(a)-ORDER.indexOf(b):min(a)-min(b));
+ $('#card').className='card'+(S.compact?' compact':'')+(large?' large':'');
+ $('#card').innerHTML=`<div class="head"><div><h1>${h}</h1><p>${p}</p></div><button class="density" aria-label="${S.compact?'Show large tiles':'Show compact tiles'}" title="${S.compact?'Large tiles':'Compact tiles'}"><svg viewBox="0 0 24 24" fill="currentColor">${S.compact?'<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>':'<rect x="3" y="4" width="8" height="4" rx="1.300"/><rect x="13" y="4" width="8" height="4" rx="1.300"/><rect x="3" y="10" width="8" height="4" rx="1.300"/><rect x="13" y="10" width="8" height="4" rx="1.300"/><rect x="3" y="16" width="8" height="4" rx="1.300"/><rect x="13" y="16" width="8" height="4" rx="1.300"/>'}</svg></button></div>
+ <div class="tabs" role="group" aria-label="Group by">${Object.entries(BY).map(([k,v])=>`<button data-by="${k}" aria-pressed="${S.by===k}">${v[0]}</button>`).join('')}</div>${large?`<input class="find" type="search" aria-label="Find a battery" placeholder="Find by name, area, type or battery size" value="${S.q.replace(/"/g,'&quot;')}">`:''}`
+ +(keys.length?'':'<p class="none">No batteries match. Try a room or device name.</p>')
+ +keys.map(k=>{const g=G[k].sort((a,b)=>lv(a)-lv(b)),key=S.by+'/'+k,shut=q?false:!(S.shown[key]??(S.by==='none'||(large?(S.by==='level'?g.some(attn):g.some(isLow)):k!=='Full'))),
+   first=S.by==='level'||S.by==='none'||q||!g.some(attn)?g:g.filter(attn),
+   vis=!large||S.more.has(key)?g:first.slice(0,CAP),rest=g.length-vis.length,step=Math.max(1,g.length/40),strip=Array.from({length:Math.min(40,g.length)},(_,i)=>g[Math.floor(i*step)]),n=g.filter(isLow).length;
+  return `<div class="group"><button class="gh" data-g="${key}" aria-expanded="${!shut}"><b>${k}</b><span>${g.length}${S.by==='level'&&NOTE[k]?' at '+NOTE[k]:''}</span>${S.by==='level'?'':n?`<span class="lowc">${n} low</span>`:''}${shut?`<div class="mini" aria-hidden="true">${strip.map(d=>`<i style="--l:${d.level??0}%;--c:${col(d)}"></i>`).join('')}</div>`:''}${use('chev','chev')}</button>${shut?'':`<div class="grid">${vis.map(cell).join('')}${rest||(large&&S.more.has(key)&&g.length>CAP)?`<button class="more" data-m="${key}">${rest?`Show ${rest} more`:'Show fewer'}</button>`:''}</div>`}</div>`}).join('');
+ $('.tabs').scrollLeft=sx;
+ if(!large&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll('.cell').forEach(e=>{const o=old[e.dataset.id];if(!o)return;const n=e.getBoundingClientRect(),x=o.left-n.left,y=o.top-n.top;if(x||y)e.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})});
+}
+$('#card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;let f;
+ if(s.by){S.by=s.by;S.open=null;f=`[data-by="${s.by}"]`}
+ else if(s.g){S.shown[s.g]=b.getAttribute('aria-expanded')!=='true';f=`[data-g="${s.g}"]`}
+ else if(s.m){S.more.has(s.m)?S.more.delete(s.m):S.more.add(s.m);f=`[data-m="${s.m}"]`}
+ else if(s.rep){const d=D.find(d=>d.id===+s.rep);Object.assign(d,{level:100,replaced:'today',seen:'just now'});S.open=null;f='.tabs button'}
+ else if(s.id){S.open=S.open===+s.id?null:+s.id;f=`[data-id="${s.id}"]`}
+ else{S.compact=!S.compact;f='.density'}
+ render();$(f)?.focus({preventScroll:true})});
+$('#card').addEventListener('input',e=>{if(!e.target.matches('.find'))return;S.q=e.target.value;const c=e.target.selectionStart;render();const i=$('.find');i.focus();i.setSelectionRange(c,c)});
+function pick(id,v,fn){const set=v=>{fn(v);document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))};$('#'+id).onclick=e=>e.target.dataset.v&&set(e.target.dataset.v);set(v)}
+pick('theme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light',v=>document.documentElement.dataset.theme=v);
+pick('count','24',v=>{D=home(+v);Object.assign(S,{compact:v>LARGE,open:null,shown:{},more:new Set(),q:''});render()});
+pick('width','920',v=>$('#frame').style.maxWidth=v+'px');
+</script>
+</body>
+</html>

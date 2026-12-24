@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery Status Card demo</title>
+<style>
+:root{--page:#eef1f2;--primary-text-color:#17211f;--secondary-text-color:#5c6a67;--divider-color:#dfe5e4;--card:#fff;color-scheme:light}
+:root.dark{--page:#101415;--primary-text-color:#e9efed;--secondary-text-color:#9aa9a5;--divider-color:#2e3738;--card:#1b2122;color-scheme:dark}
+body{margin:0;padding:20px 16px 60px;background:var(--page);color:var(--primary-text-color);font:14px/1.4 Roboto,"Segoe UI",system-ui,sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20px}
+nav button{font:inherit;padding:6px 10px}
+#frame{max-width:920px;margin:auto}
+</style>
+</head>
+<body>
+<nav>
+ <button data-n="24">24 devices</button><button data-n="120">120</button><button data-n="300">300</button>
+ <button data-dark="">Light</button><button data-dark="1">Dark</button>
+ <button data-w="390">Phone</button><button data-w="560">Column</button><button data-w="920">Wide</button>
+</nav>
+<main id="frame"></main>
+<script type="module">
+import '../dist/ha-battery-status-card.js';
+// Stands in for Home Assistant's own card frame.
+customElements.define('ha-card', class extends HTMLElement {
+  connectedCallback() { this.style.cssText = 'background:var(--card);border:1px solid var(--divider-color);border-radius:12px'; }
+});
+
+const ROOMS = ['Lounge','Kitchen','Hallway','Main bedroom','Guest bedroom','Office','Bathroom','Laundry','Garage','Workshop','Dining room','Media room','Stairs','Attic','Deck','Garden','Shed','Entry'];
+const KIND = [
+  ['window','binary_sensor','window','zha','CR2032',1],['motion','binary_sensor','motion','zha','CR2450',1],['temperature','sensor','temperature','bthome','AAA',2],
+  ['door','binary_sensor','door','zha','CR2032',1],['leak sensor','binary_sensor','moisture','zha','CR2032',1],['button','event','button','zha','CR2032',1],
+  ['smoke alarm','binary_sensor','smoke','zwave_js','CR123A',1],['blind','cover','shade','zha','Rechargeable',1],['lock','lock','','zwave_js','AA',4],['phone','device_tracker','','mobile_app','',1],
+];
+const DAY = 864e5, iso = (days) => new Date(Date.now() - days * DAY).toISOString();
+export function makeHass(n, dark) {
+  const h = { states: {}, entities: {}, devices: {}, areas: {}, floors: {}, themes: { darkMode: dark }, locale: { language: 'en' }, localize: () => '', calls: [],
+    callService: async (...a) => { h.calls.push(a); if (h.fail) throw new Error('no'); } };
+  ROOMS.forEach((r, i) => h.areas['a' + i] = { area_id: 'a' + i, name: r });
+  let x = 11; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647;
+  const add = (id, dev, platform, state, attributes, days = 0) => { h.states[id] = { entity_id: id, state: String(state), attributes, last_changed: iso(days) }; h.entities[id] = { entity_id: id, device_id: dev, platform, labels: [] }; };
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(rnd() * ROOMS.length), [word, dom, cls, plat, size, qty] = KIND[Math.floor(rnd() ** 1.4 * KIND.length)], q = rnd(), d = 'd' + i;
+    const t = n < 50 ? 2 : 1;
+    const level = q < .03 * t ? 1 + Math.floor(rnd() * 15) : q < .1 * t ? 16 + Math.floor(rnd() * 25) : q < .12 * t ? 'unavailable' : 41 + Math.floor(rnd() * 60);
+    h.devices[d] = { id: d, name: `${ROOMS[a]} ${word}`, area_id: 'a' + a, manufacturer: 'Acme', labels: [], connections: [], identifiers: [] };
+    add(`${dom}.${d}`, d, plat, 'off', { device_class: cls });
+    add(`sensor.${d}_battery`, d, plat, level, { device_class: 'battery', unit_of_measurement: '%' }, rnd() * 9);
+    if (size) {
+      const N = 'battery_notes', at = { battery_type: size, battery_quantity: qty };
+      add(`sensor.${d}_battery_plus`, d, N, level, { ...at, device_class: 'battery', unit_of_measurement: '%', source_entity_id: `sensor.${d}_battery`, battery_last_reported: iso(rnd()) });
+      add(`sensor.${d}_battery_type`, d, N, size, at);
+      add(`sensor.${d}_battery_last_replaced`, d, N, iso(rnd() * 700), { device_class: 'timestamp' });
+      add(`button.${d}_battery_replaced`, d, N, 'unknown', {});
+    }
+  }
+  return h;
+}
+const card = document.createElement('battery-status-card');
+card.setConfig({ type: 'custom:battery-status-card' });
+let n = 24, dark = matchMedia('(prefers-color-scheme:dark)').matches;
+const load = () => { document.documentElement.classList.toggle('dark', dark); card.hass = makeHass(n, dark); };
+load();
+document.querySelector('#frame').append(card);
+document.querySelector('nav').onclick = ({ target: { dataset: s } }) => {
+  if (s.w) document.querySelector('#frame').style.maxWidth = s.w + 'px';
+  if (s.n) n = +s.n;
+  if (s.dark !== undefined) dark = !!s.dark;
+  if (s.n || s.dark !== undefined) load();
+};
+Object.assign(window, { card, makeHass });
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "ha-battery-status-card",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Home Assistant card that shows every battery, grouped the way you want.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
