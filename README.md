@@ -2,6 +2,11 @@
 
 A Home Assistant dashboard card that finds every battery in your home and shows what needs doing.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/card-dark.png">
+  <img src="docs/card-light.png" alt="The card grouped by battery level, with two batteries to replace, two getting low and one device not reporting">
+</picture>
+
 - Finds batteries automatically. No entity list to maintain.
 - Groups by battery level, area, device type, battery size, connection, floor or manufacturer.
 - Tells you what to buy: "You need 4 × AA and 1 × CR2032."
@@ -74,3 +79,7 @@ There is no build step. Edit `dist/ha-battery-status-card.js`, then:
 3. Run `git push`. Once the tests pass, GitHub publishes the release and HACS offers the update.
 
 Pushes that don't change the version are only checked, not released.
+
+## Licence
+
+[MIT](LICENSE)

@@ -10,6 +10,7 @@
 body{margin:0;padding:20px 16px 60px;background:var(--page);color:var(--primary-text-color);font:14px/1.4 Roboto,"Segoe UI",system-ui,sans-serif}
 nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20px}
 nav button{font:inherit;padding:6px 10px}
+nav[hidden]{display:none}
 #frame{max-width:920px;margin:auto}
 </style>
 </head>
@@ -59,7 +60,10 @@ export function makeHass(n, dark) {
 }
 const card = document.createElement('battery-status-card');
 card.setConfig({ type: 'custom:battery-status-card' });
-let n = 24, dark = matchMedia('(prefers-color-scheme:dark)').matches;
+// ?bare hides the buttons for screenshots; ?theme=dark and ?n=300 set the start state.
+const params = new URLSearchParams(location.search);
+document.querySelector('nav').hidden = params.has('bare');
+let n = Number(params.get('n')) || 24, dark = params.has('theme') ? params.get('theme') === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
 const load = () => { document.documentElement.classList.toggle('dark', dark); card.hass = makeHass(n, dark); };
 load();
 document.querySelector('#frame').append(card);
