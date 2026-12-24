@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { discover, normaliseConfig, summarise, bandOf } from '../dist/ha-battery-status-card.js';
 
 const cfg = (c) => normaliseConfig(c);
@@ -111,4 +112,9 @@ test('bad settings are refused, empty ones fall back', () => {
   assert.throws(() => cfg({ group_by: 'colour' }), /Unknown group/);
   assert.throws(() => cfg({ low: 50 }), /below/);
   assert.equal(cfg({ low: null }).low, 15);
+});
+
+test('the card and package.json have the same version', () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.equal(read('dist/ha-battery-status-card.js').match(/^const VERSION = '(.*)';/m)?.[1], JSON.parse(read('package.json')).version);
 });

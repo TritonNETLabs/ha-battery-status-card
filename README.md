@@ -66,3 +66,11 @@ There is no build step. Edit `dist/ha-battery-status-card.js`, then:
 
 - `npm test` runs the detection tests.
 - Serve this folder (`python -m http.server`) and open `/demo/` to see the card with made-up devices.
+
+## Release
+
+1. Commit your changes.
+2. Run `npm version patch` (or `minor`, or `major`). It updates the version and commits it.
+3. Run `git push`. Once the tests pass, GitHub publishes the release and HACS offers the update.
+
+Pushes that don't change the version are only checked, not released.

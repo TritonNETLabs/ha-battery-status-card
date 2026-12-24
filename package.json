@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Home Assistant card that shows every battery, grouped the way you want.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "version": "node set-version.js && git add dist"
   }
 }
