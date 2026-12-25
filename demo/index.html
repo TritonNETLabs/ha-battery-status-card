@@ -12,6 +12,13 @@ nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:20p
 nav button{font:inherit;padding:6px 10px}
 nav[hidden]{display:none}
 #frame{max-width:920px;margin:auto}
+/* ?ha mimics a Home Assistant panel view whose sidebar, card and page are nearly the same colour */
+.ha body{padding:52px 0 0 232px}
+.ha #frame{max-width:none!important}
+.ha body::before{content:"Home Assistant";position:fixed;inset:0 auto 0 0;width:232px;padding:16px 50px;box-sizing:border-box;background:var(--card);font-size:18px}
+.ha body::after{content:"";position:fixed;inset:0 0 auto 232px;height:52px;background:var(--page)}
+.ha.dark{--page:#181818;--card:#202124;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--divider-color:rgba(225,225,225,.04)}
+@media (max-width:600px){.ha body{padding-left:0}.ha body::before{display:none}.ha body::after{left:0}}
 </style>
 </head>
 <body>
@@ -25,7 +32,7 @@ nav[hidden]{display:none}
 import '../dist/ha-battery-status-card.js';
 // Stands in for Home Assistant's own card frame.
 customElements.define('ha-card', class extends HTMLElement {
-  connectedCallback() { this.style.cssText = 'background:var(--card);border:1px solid var(--divider-color);border-radius:12px'; }
+  constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;background:var(--card);border:1px solid var(--divider-color);border-radius:12px}</style><slot></slot>'; }
 });
 
 const ROOMS = ['Lounge','Kitchen','Hallway','Main bedroom','Guest bedroom','Office','Bathroom','Laundry','Garage','Workshop','Dining room','Media room','Stairs','Attic','Deck','Garden','Shed','Entry'];
@@ -62,7 +69,9 @@ const card = document.createElement('battery-status-card');
 card.setConfig({ type: 'custom:battery-status-card' });
 // ?bare hides the buttons for screenshots; ?theme=dark and ?n=300 set the start state.
 const params = new URLSearchParams(location.search);
-document.querySelector('nav').hidden = params.has('bare');
+document.querySelector('nav').hidden = params.has('bare') || params.has('ha');
+if (params.has('ha')) { document.documentElement.classList.add('ha'); card.layout = 'panel'; }
+if (params.has('by')) card.setConfig({ group_by: params.get('by') });
 let n = Number(params.get('n')) || 24, dark = params.has('theme') ? params.get('theme') === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
 const load = () => { document.documentElement.classList.toggle('dark', dark); card.hass = makeHass(n, dark); };
 load();

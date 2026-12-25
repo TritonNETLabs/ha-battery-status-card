@@ -127,9 +127,9 @@ function typeOf(hass, siblings, device, entityId) {
   }
   if (domainOf(entityId) === 'device_tracker') found.add('phone');
   const hit = Object.keys(TYPES).find((t) => found.has(t));
-  if (hit) return hit;
+  if (hit && hit !== 'climate') return hit;
   const text = [device?.name_by_user, device?.name, device?.model].filter(Boolean).join(' ');
-  return BUTTON_WORDS.test(text) ? 'button' : 'other';
+  return BUTTON_WORDS.test(text) ? 'button' : hit || 'other';
 }
 
 /**
@@ -336,13 +336,17 @@ const COMPACT_ICON = bars([4, 10, 16].map((y) => `<rect x="3" y="${y}" width="8"
 
 const CSS = `
 :host{display:block;
- --text:var(--primary-text-color,#17211f);--muted:var(--secondary-text-color,#5c6a67);--line:var(--divider-color,#dfe5e4);
+ --text:var(--primary-text-color,#17211f);--muted:var(--secondary-text-color,#5c6a67);--line:color-mix(in srgb,var(--text) 18%,transparent);--panel:color-mix(in srgb,var(--text) 4%,transparent);
  --low:var(--battery-card-low-color,#e0454b);--mid:var(--battery-card-medium-color,#e39a1c);--ok:var(--battery-card-good-color,#1fae83);
- --tint:36%;--link:#0b7d5e;--track:color-mix(in srgb,var(--text) 8%,transparent)}
+ --tint:36%;--link:#0b7d5e;--track:color-mix(in srgb,var(--text) 10%,transparent)}
 :host(.dark){--low:var(--battery-card-low-color,#ff6b6b);--mid:var(--battery-card-medium-color,#f2b544);--ok:var(--battery-card-good-color,#3ccb9f);--tint:42%;--link:#3ccb9f}
 *{box-sizing:border-box}
-ha-card{display:block;color:var(--text);font-size:14px;line-height:1.4}
-.card{container-type:inline-size;padding:22px 20px 12px}
+ha-card{display:block;color:var(--text);font-size:14px;line-height:1.4;border:1px solid color-mix(in srgb,var(--text) 24%,transparent)}
+/* A panel view gives the card no margin, so it would run into the sidebar and toolbar. */
+:host(.panel){padding:20px}
+:host(.panel) ha-card{border-radius:var(--ha-card-border-radius,12px);box-shadow:0 2px 14px rgba(0,0,0,.22)}
+@media (max-width:600px){:host(.panel){padding:8px}}
+.card{container-type:inline-size;padding:22px 20px 20px}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:left;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
@@ -357,23 +361,29 @@ h2{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.015em;margin:
 .tabs button:hover{color:var(--text)}
 .tabs button:focus-visible{outline-offset:-2px}
 .tabs button[aria-pressed=true]{color:var(--text);font-weight:600;border-color:var(--ok)}
-.find{display:block;width:100%;height:40px;margin-top:14px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:transparent;color:inherit;font:inherit}
+.find{display:block;width:100%;height:40px;margin-top:14px;padding:0 14px;border:1px solid color-mix(in srgb,var(--text) 30%,transparent);border-radius:9px;background:var(--panel);color:inherit;font:inherit}
 .find::placeholder{color:var(--muted);opacity:1}
 .find:focus-visible{outline:2px solid var(--link);outline-offset:-1px}
-.none{color:var(--muted);padding:12px 0 18px;margin:0}
-.group{padding:6px 0}
-.large .group{padding:0}
-.gh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px}
-.gh b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.none{color:var(--muted);padding:16px 0 4px;margin:0}
+.group{--s:var(--text);--st:8%;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.groups{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px;align-items:start}
+@container (min-width:1100px){.groups.pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.group.s-low{--s:var(--low);--st:24%;border-color:color-mix(in srgb,var(--low) 50%,transparent)}
+.group.s-mid{--s:var(--mid);--st:20%;border-color:color-mix(in srgb,var(--mid) 42%,transparent)}
+.group.s-ok{--s:var(--ok);--st:16%;border-color:color-mix(in srgb,var(--ok) 38%,transparent)}
+.gh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 14px;background:color-mix(in srgb,var(--s) var(--st),transparent)}
+.gh:hover{background:color-mix(in srgb,var(--s) calc(var(--st) + 5%),transparent)}
+.gh:focus-visible{outline-offset:-3px;border-radius:12px}
+.gh b{flex:none;max-width:55%;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gh b,.gh span{white-space:nowrap}
-.gh span{color:var(--muted)}
+.gh span{color:color-mix(in srgb,var(--text) 78%,transparent)}
 .gh .lowc{color:var(--text)}
 .gh .lowc::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--low);margin-right:6px}
 .chev{flex:none;margin-left:auto;width:18px;height:18px;color:var(--muted)}
 .gh[aria-expanded=false] .chev{transform:rotate(-90deg)}
 .mini{display:flex;flex-wrap:wrap;gap:3px;height:18px;min-width:0;flex:0 1 auto;margin-left:6px;overflow:hidden}
 .mini i{flex:none;width:7px;height:18px;border-radius:2px;background:linear-gradient(to top,var(--c) var(--l),var(--track) var(--l))}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));grid-auto-flow:dense;gap:10px 14px;padding-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));grid-auto-flow:dense;gap:10px 14px;padding:14px}
 .cell{position:relative;display:flex;align-items:center;gap:12px;height:60px;padding:0 14px;border-radius:11px;background:linear-gradient(to right,transparent var(--l),var(--track) var(--l));width:calc(100% - 5px);min-width:0}
 .cell::after{content:"";position:absolute;left:100%;top:32%;height:36%;width:5px;border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--text) 20%,transparent)}
 .cell.full::after{background:color-mix(in srgb,var(--c) var(--tint),transparent)}
@@ -393,7 +403,7 @@ h2{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.015em;margin:
 .cell.off{background:transparent;border:1.5px dashed color-mix(in srgb,var(--muted) 60%,transparent)}
 .cell.off .fill{display:none}
 .cell.off .pc{font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted)}
-.compact .grid{grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:7px 12px}
+.compact .grid{grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:8px 12px}
 .compact .cell{height:36px;border-radius:8px;padding:0 10px;gap:8px}
 .compact .nm small{display:none}
 .compact .nm strong{font-size:13px}
@@ -513,6 +523,16 @@ export class BatteryStatusCard extends Base {
     if (this._hass) this.hass = this._hass;
   }
 
+  connectedCallback() {
+    let el = this;
+    let panel = this.layout === 'panel';
+    while (el && !panel) {
+      panel = el.localName === 'hui-panel-view';
+      el = el.parentElement || el.getRootNode().host;
+    }
+    this.classList.toggle('panel', panel);
+  }
+
   getCardSize() {
     return 8;
   }
@@ -581,7 +601,7 @@ export class BatteryStatusCard extends Base {
         : `${d.level}<sub>%</sub>`;
     const sub = by === 'area' ? TYPES[d.type] : d.area;
     // An on/off sensor that says "low" has no number, so show a sliver.
-    const width = off ? 0 : d.binary && !d.level ? 6 : d.level;
+    const width = off ? 0 : d.binary && !d.level ? 6 : Math.max(d.level, 3);
     return `<button class="cell ${state}" data-key="cell/${esc(d.id)}" data-open="${esc(d.id)}" aria-expanded="${open}" aria-label="${esc(`${d.name}, ${plain}`)}" title="${esc(d.name)}" style="--l:${width}%;--c:var(--${colour})"><span class="fill"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[d.type]}</svg><span class="nm"><strong>${esc(d.name)}</strong><small>${esc(sub)}</small></span><span class="pc">${d.charging && !off ? BOLT : ''}${value}</span></button>${open ? this._detail(d) : ''}`;
   }
 
@@ -623,6 +643,9 @@ export class BatteryStatusCard extends Base {
       Full: ' at 80% or more',
     }[name] || '' : '';
 
+    const tone = by === 'level'
+      ? { 'Replace or charge': ' s-low', 'Getting low': ' s-mid', Good: ' s-ok', Full: ' s-ok' }[name] || '' : '';
+
     let mini = '';
     if (!open) {
       const step = Math.max(1, list.length / 40);
@@ -631,7 +654,7 @@ export class BatteryStatusCard extends Base {
     }
     const more = rest || (large && ui.more.has(key))
       ? `<button class="more" data-key="more/${esc(key)}" data-more="${esc(key)}">${rest ? `Show ${rest} more` : 'Show fewer'}</button>` : '';
-    return `<div class="group"><button class="gh" data-key="group/${esc(key)}" data-group="${esc(key)}" aria-expanded="${open}"><b>${esc(name)}</b><span>${list.length}${range}</span>${
+    return `<div class="group${tone}"><button class="gh" data-key="group/${esc(key)}" data-group="${esc(key)}" aria-expanded="${open}"><b>${esc(name)}</b><span>${list.length}${range}</span>${
       by !== 'level' && lowCount ? `<span class="lowc">${lowCount} low</span>` : ''}${mini}${CHEVRON}</button>${
       open ? `<div class="grid">${visible.map((d) => this._cell(d, by, compact)).join('')}${more}</div>` : ''}</div>`;
   }
@@ -676,7 +699,7 @@ export class BatteryStatusCard extends Base {
       all.length && tabs.length > 1 ? `<div class="tabs" role="group" aria-label="Group by">${tabs.map((t) => `<button data-key="tab/${t}" data-tab="${t}" aria-pressed="${t === by}">${GROUPS[t]}</button>`).join('')}</div>` : ''}${
       large ? `<input class="find" data-key="find" type="search" aria-label="Find a battery" placeholder="Find by name, area, type or battery size" value="${esc(ui.query)}">` : ''}${
       q && !hits.length ? '<p class="none">No batteries match. Try a room or device name.</p>' : ''}${
-      names.map((n) => this._group(n, groups.get(n), by, large, compact)).join('')}`;
+      names.length ? `<div class="groups${by === 'level' || by === 'all' ? '' : ' pair'}">${names.map((n) => this._group(n, groups.get(n), by, large, compact)).join('')}</div>` : ''}`;
     this._rendered = c;
 
     const tabRow = this._root.querySelector('.tabs');

@@ -97,6 +97,12 @@ test('Zigbee2MQTT is Zigbee, phones are rechargeable and show charging', () => {
   assert.deepEqual([p.type, p.rechargeable, p.charging], ['phone', true, true]);
 });
 
+test('a switch that reports its own temperature is still a button', () => {
+  const temp = st('24', { device_class: 'temperature' });
+  const list = find(hassWith({ 'Mini Switch - Main': { e: { 'sensor.m': [pct(17)], 'sensor.mt': [temp] } }, 'Humidity Sensor': { e: { 'sensor.h': [pct(17)], 'sensor.ht': [temp] } } }));
+  assert.deepEqual(list.map((b) => b.type), ['button', 'climate']);
+});
+
 test('summary separates replacing from charging and adds up sizes', () => {
   const b = (o) => ({ level: 5, quantity: 1, sizeKnown: true, size: 'AA', ...o });
   const c = cfg();
