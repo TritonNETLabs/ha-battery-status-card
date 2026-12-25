@@ -1,5 +1,5 @@
 /* Battery Status Card for Home Assistant. No dependencies, no build step. */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 // ---------------------------------------------------------------- settings
 
